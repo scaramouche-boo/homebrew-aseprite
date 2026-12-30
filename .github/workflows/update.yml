@@ -23,10 +23,21 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Commit if the formula changed
         run: |
-          if git diff --quiet -- Formula; then echo "Nothing new."; exit; fi
-          ruby -c Formula/aseprite.rb
-          version=$(sed -nE 's|.*/Aseprite-v(.*)-Source\.zip"|\1|p' Formula/aseprite.rb)
+          quiet_days=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          if ! git diff --quiet -- Formula; then
+            ruby -c Formula/aseprite.rb
+            version=$(sed -nE 's|.*/Aseprite-v(.*)-Source\.zip"|\1|p' Formula/aseprite.rb)
+            message="aseprite $version"
+          elif [ "$quiet_days" -ge 50 ]; then
+            # GitHub pauses scheduled jobs after 60 days without activity.
+            date -u +%F > .last-checked
+            message="Still up to date"
+          else
+            echo "Nothing new. Last commit $quiet_days days ago."
+            exit
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "aseprite $version" -- Formula
+          git add -A
+          git commit -m "$message"
           git push

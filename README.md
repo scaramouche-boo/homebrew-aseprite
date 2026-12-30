@@ -23,8 +23,8 @@ Every day a [GitHub job](.github/workflows/update.yml) runs `update.sh`, which l
 rewrites the version, the matching Skia library and both checksums. Nobody checks that a new version builds: if one
 does not, `brew upgrade` stops with an error and the version you had stays installed.
 
-GitHub pauses scheduled jobs in public repositories after 60 days without activity. To turn it back on or run it now,
-use the Actions tab.
+GitHub pauses scheduled jobs in public repositories after 60 days without activity, so after 50 quiet days the job
+commits today's date to `.last-checked`. To run it by hand, use the Actions tab.
 
 ## Licence of this recipe
 
