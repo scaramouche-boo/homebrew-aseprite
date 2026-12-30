@@ -3,14 +3,19 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
-# Points the formula at the newest Aseprite release, then prints what to run next.
+# Points the formula at the newest stable Aseprite release, then prints what to run next.
 set -euo pipefail
 cd "$(dirname "$0")"
 formula=Formula/aseprite.rb
-api=https://api.github.com/repos/aseprite/aseprite/releases/latest
+api=https://api.github.com/repos/aseprite/aseprite/releases?per_page=100
 
 # The token is only set in the GitHub job, where anonymous requests are often refused.
-tag=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')
+tag=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" | python3 -c '
+import json, re, sys
+# Go by the name: Aseprite does not always mark its betas as pre-releases.
+stable = [r["tag_name"] for r in json.load(sys.stdin)
+          if not r["prerelease"] and not r["draft"] and re.fullmatch(r"v\d+(\.\d+)+", r["tag_name"])]
+print(max(stable, key=lambda tag: [int(n) for n in tag[1:].split(".")]))')
 plain='^[A-Za-z0-9._-]+$'
 [[ $tag =~ $plain ]] || { echo "Unexpected release name: $tag" >&2; exit 1; }
 url="https://github.com/aseprite/aseprite/releases/download/$tag/Aseprite-$tag-Source.zip"

@@ -13,7 +13,8 @@ class Aseprite < Formula
 
   livecheck do
     url :stable
-    strategy :github_latest
+    regex(/^v?(\d+(?:\.\d+)+)$/i) # stable only: betas are not always marked as such
+    strategy :github_releases
   end
 
   depends_on "cmake" => :build
