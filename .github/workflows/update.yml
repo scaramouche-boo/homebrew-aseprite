@@ -1,0 +1,32 @@
+# Once a day: if Aseprite has a new release, point the formula at it and commit.
+# It only edits the recipe. It never builds or uploads Aseprite, which the EULA forbids sharing.
+name: Update formula
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./update.sh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Commit if the formula changed
+        run: |
+          if git diff --quiet -- Formula; then echo "Nothing new."; exit; fi
+          ruby -c Formula/aseprite.rb
+          version=$(sed -nE 's|.*/Aseprite-v(.*)-Source\.zip"|\1|p' Formula/aseprite.rb)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "aseprite $version" -- Formula
+          git push
